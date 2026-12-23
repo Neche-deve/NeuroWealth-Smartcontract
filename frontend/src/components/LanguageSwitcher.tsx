@@ -2,6 +2,8 @@
 
 import { usePathname, useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
+import { AMOUNT_CARRY_KEY } from '@/components/ActionModal';
+import { parseLocaleAmount } from '@/lib/useAmountInput';
 
 export function LanguageSwitcher() {
   const t = useTranslations('Index');
@@ -11,6 +13,23 @@ export function LanguageSwitcher() {
 
   const handleLanguageChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const nextLocale = e.target.value;
+
+    // Before navigating, snapshot the current amount input so ActionModal can
+    // restore it after the page reloads into the new locale.
+    try {
+      const input = document.querySelector<HTMLInputElement>(
+        '[data-testid="amount-input"]',
+      );
+      if (input && input.value.trim() !== '') {
+        const canonical = parseLocaleAmount(input.value, locale);
+        if (canonical !== null && canonical > 0) {
+          sessionStorage.setItem(AMOUNT_CARRY_KEY, String(canonical));
+        }
+      }
+    } catch {
+      // sessionStorage may be unavailable; swallow and continue.
+    }
+
     const currentPathname = pathname.replace(`/${locale}`, '');
     router.replace(`/${nextLocale}${currentPathname}`);
   };
